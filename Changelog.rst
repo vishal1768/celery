@@ -26,6 +26,10 @@ Unreleased
   client couldn't send tasks and a worker exited with "Unrecoverable error".
   It now logs a warning and creates the tables when the database is first
   used, as before 5.5 (#11189).
+- Beat no longer sends a ``crontab`` task on every tick when the last run
+  falls in the second pass of the hour that repeats at the end of daylight
+  saving time. The next run was resolved to the first pass of that hour,
+  which was already in the past (#11266).
 
 
 .. _version-5.7.0:

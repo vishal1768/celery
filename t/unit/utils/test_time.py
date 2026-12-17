@@ -410,6 +410,27 @@ class test_ffwd:
         x = ffwd(year=2012)
         assert x.__radd__(object()) == NotImplemented
 
+    @pytest.mark.parametrize('fold,expected_utc_hour', [(0, 0), (1, 1)])
+    def test_radd_stays_on_same_occurrence_of_repeated_hour(
+            self, fold, expected_utc_hour):
+        # 02:00-03:00 happens twice in Berlin on 2026-10-25 (#11266).
+        tz = ZoneInfo('Europe/Berlin')
+        start = datetime(2026, 10, 25, 2, 30, tzinfo=tz, fold=fold)
+
+        end = start + ffwd(minute=35, second=0, microsecond=0)
+
+        assert end.astimezone(_timezone.utc) == datetime(
+            2026, 10, 25, expected_utc_hour, 35, tzinfo=_timezone.utc)
+
+    def test_radd_from_repeated_hour_to_later_day(self):
+        tz = ZoneInfo('Europe/Berlin')
+        start = datetime(2026, 10, 25, 2, 30, tzinfo=tz, fold=1)
+
+        end = start + ffwd(weeks=1, hour=2, minute=35)
+
+        assert end.astimezone(_timezone.utc) == datetime(
+            2026, 11, 1, 1, 35, tzinfo=_timezone.utc)
+
 
 class test_utcoffset:
 

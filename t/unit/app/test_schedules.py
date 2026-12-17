@@ -1554,6 +1554,22 @@ class test_crontab_is_due:
             assert remaining == expected_remaining
             assert due
 
+    def test_execution_not_due_again_in_repeated_hour_at_dst_end(self):
+        # 02:00-03:00 happens twice in Berlin on 2026-10-25. After a run in
+        # the second pass, the next run must not resolve to the first pass,
+        # which is in the past and made the task due on every tick (#11266).
+        tzname = "Europe/Berlin"
+        self.app.timezone = tzname
+        tz = ZoneInfo(tzname)
+        cron = self.crontab(minute='*/5')
+        last_run = datetime(2026, 10, 25, 2, 30, tzinfo=tz, fold=1)
+        now = datetime(2026, 10, 25, 2, 31, tzinfo=tz, fold=1)
+
+        with patch_crontab_nowfun(cron, now):
+            due, remaining = cron.is_due(last_run)
+            assert not due
+            assert remaining == 4 * 60
+
     def test_execution_not_due_if_last_run_in_future(self):
         # Should not run if the last_run hasn't happened yet.
         last_run = datetime(2022, 12, 6, 7, 30)

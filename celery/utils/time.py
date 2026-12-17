@@ -507,7 +507,14 @@ class ffwd:
                                    year=year, month=month, day=day))
         if self.weekday is not None:
             ret += timedelta(days=(7 - ret.weekday() + self.weekday) % 7)
-        return ret + timedelta(days=self.days)
+        ret += timedelta(days=self.days)
+        if getattr(other, 'fold', 0) and ret.tzinfo is not None:
+            # Datetime arithmetic resets fold, so a start in the second pass
+            # of a repeated hour would resolve to the first pass, in the past.
+            utc = datetime_timezone.utc
+            if ret.astimezone(utc) < other.astimezone(utc):
+                ret = ret.replace(fold=1)
+        return ret
 
     def _fields(self, **extra: Any) -> dict[str, Any]:
         return dictfilter({
